@@ -524,6 +524,20 @@ a{color:inherit}
 .pgsteps{padding-left:1.3em;font-size:14.5px;line-height:1.7}
 .pgsteps li+li{margin-top:4px}
 .pgtalk p{font-size:16px;font-weight:700;line-height:1.6;background:#FFF8EE;border-radius:12px;padding:8px 12px;margin-top:6px}
+.pinfant .pact b{padding-right:0}
+.pinfant .pact span,.pinfant .pact em{color:#564b42}
+.pinfant .sec h3{color:#67584c}
+.pinfant .chips .chip{min-height:44px}
+.pinfant .chip.on{background:#35774f;color:#fff;border-color:#35774f}
+.pinfant .note{line-height:1.65}
+.pinfant .go{background:#35774f}
+.pinfant .pbtn{min-height:44px;margin-top:10px;width:100%}
+.pinfant .pinfantPrompt{color:var(--ink);font-weight:700}
+.pinfant .pinfantSources{margin-top:16px;font-size:13px;line-height:1.55;color:#594e45}
+.pinfant .pinfantSources summary{cursor:pointer;width:fit-content;padding:6px 0}
+.pinfant .pinfantSources ul{padding-left:1.4em}
+.pinfant .pinfantSources a{color:#245d3d}
+.pinfant .pinfantRest{text-align:center}
 .pmyr{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
 .pmyth{display:flex;gap:4px;flex:1 1 100%}
 .pmyth img{width:48px;height:48px;object-fit:contain;background:#fff;border-radius:10px;box-shadow:0 0 0 1px #f0e8dc}
@@ -723,7 +737,7 @@ a{color:inherit}
     <div class="kbt"><div class="kbi">あ</div><div><b>あいうえお</b><span>ひらがな・カタカナで あそぼう。めくって カード・ふうせん クイズ・なぞって かこう</span></div></div>
     <div class="kbbtns"><button class="bh" id="openHira"><em>あ</em>ひらがな</button><button class="bk" id="openKata"><em>ア</em>カタカナ</button></div>
   </div>
-  <button class="playbanner" id="openPlay"><div class="pbi">🧸</div><div><b>おやこで あそぼう</b><span>0〜7さい。きいて えらぶ・なかま わけ・1つずつ くばる・かずを わける・おうちで さがす・マイデッキ・いんさつ</span></div></button>
+  <button class="playbanner" id="openPlay"><div class="pbi">🧸</div><div><b>おやこで あそぼう</b><span>赤ちゃんの 月齢別あそび・きいて えらぶ・なかま わけ・おうちで さがす・マイデッキ・いんさつ</span></div></button>
   <button class="mix" id="mix">🎲 ぜんぶから ランダム 20まい</button>
   <div id="groups"></div>
   <div class="foot">
@@ -983,7 +997,7 @@ a{color:inherit}
 </div></div>
 
 <div id="ppage" class="sheet"><div class="page">
-  <div class="dmhead"><button class="ibtn" id="ppBack" aria-label="もどる">↩︎</button><h2 id="ppTitle"></h2></div>
+  <div class="dmhead"><button class="ibtn" id="ppBack" aria-label="もどる">↩︎</button><h2 id="ppTitle" tabindex="-1"></h2></div>
   <div id="ppBody"></div>
 </div></div>
 
@@ -1668,10 +1682,10 @@ let KT=null;const KTCOL=['#E53935','#1E88E5','#43A047','#FB8C00','#8E24AA'];
 const ktInk=$('#ktInk'),ktTmp=document.createElement('canvas');
 function kStartTrace(startK){
   kMixWords();const list=kList();if(KS.order==='rand'&&!startK)shuffle(list);
-  KT={list,i:startK?Math.max(0,list.indexOf(startK)):0,col:KS.tcol||0,done:false,stars:0,S:300,N:120};
+  const session=KT={list,i:startK?Math.max(0,list.indexOf(startK)):0,col:KS.tcol||0,done:false,stars:0,S:300,N:120,strokes:[]};
   kHideAll();ktrace.classList.add('show');keepAwake();
   const k0=list[KT.i];ksay([k0+'。','なぞって みよう！'],.85);
-  const go=()=>{ktLayout();ktShow(false);};
+  const go=()=>{if(KT===session&&ktrace.classList.contains('show')){ktLayout();ktShow(false);}};
   try{if(document.fonts&&document.fonts.load)document.fonts.load('80px KanaFont',list.join('')).then(go,go);else go();}catch(e){go();}
 }
 function ktLayout(){
@@ -1680,10 +1694,11 @@ function ktLayout(){
   const availH=side?innerH:innerH-$('#ktStars').offsetHeight-ktrace.querySelector('.ktbar').offsetHeight-28;
   const availW=side?wrap.clientWidth-ktrace.querySelector('.ktbar').offsetWidth-60:wrap.clientWidth-24;
   const s=Math.floor(Math.max(160,Math.min(availW,availH,560)));
-  $('#ktPaper').style.setProperty('--s',s+'px');
   const r=Math.min(3,window.devicePixelRatio||1);
+  if(KT.S===s&&KT.R===r)return false;
+  $('#ktPaper').style.setProperty('--s',s+'px');
   ['#ktGuide','#ktHint','#ktInk'].forEach(id=>{const c=$(id);c.width=Math.round(s*r);c.height=Math.round(s*r);c.getContext('2d').setTransform(r,0,0,r,0,0);});
-  KT.S=s;
+  KT.S=s;KT.R=r;return true;
 }
 function kGlyphPos(ctx,S,k){
   ctx.font=`${(S*.74).toFixed(1)}px KanaFont, "Hiragino Maru Gothic ProN", "Hiragino Sans", sans-serif`;ctx.textAlign='left';ctx.textBaseline='alphabetic';
@@ -1698,29 +1713,76 @@ function ktDrawGuide(){
   const k=KT.list[KT.i],S=KT.S,c=$('#ktGuide').getContext('2d');c.clearRect(0,0,S,S);
   const p=kGlyphPos(c,S,k);c.fillStyle='#EDE7DE';c.fillText(k,p.x,p.y);
   c.setLineDash([S*.014,S*.02]);c.lineWidth=Math.max(1.5,S*.006);c.strokeStyle='#C9BDAC';c.strokeText(k,p.x,p.y);c.setLineDash([]);
-  const N=KT.N;ktTmp.width=ktTmp.height=N;const g=ktTmp.getContext('2d');g.clearRect(0,0,N,N);
+}
+function ktBuildGuide(){
+  const k=KT.list[KT.i];
+  const N=KT.N;ktTmp.width=ktTmp.height=N;const g=ktTmp.getContext('2d',{willReadFrequently:true});
   const q=kGlyphPos(g,N,k);g.fillStyle='#000';g.fillText(k,q.x,q.y);
-  const a=g.getImageData(0,0,N,N).data,mask=new Uint8Array(N*N);let mn=0;
-  for(let i=0;i<N*N;i++)if(a[i*4+3]>110){mask[i]=1;mn++;}
-  g.lineJoin='round';g.lineWidth=N*.14;g.strokeStyle='#000';g.strokeText(k,q.x,q.y);
-  const b=g.getImageData(0,0,N,N).data,near=new Uint8Array(N*N);for(let i=0;i<N*N;i++)if(b[i*4+3]>40)near[i]=1;
-  KT.mask=mask;KT.mn=mn;KT.near=near;
-  // はなれた ぶぶん（「い」の 2ほん など）ごとに わける
-  const lab=new Int16Array(N*N).fill(-1),sizes=[];
-  for(let i=0;i<N*N;i++){
-    if(!mask[i]||lab[i]>=0)continue;const id=sizes.length,st=[i];let cnt=0;lab[i]=id;
-    while(st.length){const j=st.pop(),x=j%N,y=(j-x)/N;cnt++;
-      if(x>0&&mask[j-1]&&lab[j-1]<0){lab[j-1]=id;st.push(j-1);}if(x<N-1&&mask[j+1]&&lab[j+1]<0){lab[j+1]=id;st.push(j+1);}
-      if(y>0&&mask[j-N]&&lab[j-N]<0){lab[j-N]=id;st.push(j-N);}if(y<N-1&&mask[j+N]&&lab[j+N]<0){lab[j+N]=id;st.push(j+N);}}
-    sizes.push(cnt);
+  const a=g.getImageData(0,0,N,N).data,mask=new Uint8Array(N*N);
+  for(let i=0;i<mask.length;i++)if(a[i*4+3]>110)mask[i]=1;
+  const center=ktThin(mask,N);
+  KT.guide={regions:ktRegions(center,N),near:ktNear(center,N)};
+}
+// もじの まんなかの せんから、どのくらい はなれても よいか。
+function ktNear(center,N){
+  const near=new Uint8Array(N*N),radius=N*.05,reach=Math.floor(radius);
+  for(let i=0;i<center.length;i++){
+    if(!center[i])continue;
+    const x=i%N,y=Math.floor(i/N);
+    for(let dy=-reach;dy<=reach;dy++)for(let dx=-reach;dx<=reach;dx++){
+      if(dx*dx+dy*dy<=radius*radius&&x+dx>=0&&x+dx<N&&y+dy>=0&&y+dy<N){
+        near[i+dy*N+dx]=1;
+      }
+    }
   }
-  KT.lab=lab;KT.sizes=sizes;
+  return near;
+}
+function ktNeighbors(i,N){
+  return [i-N,i-N+1,i+1,i+N+1,i+N,i+N-1,i-1,i-N-1];
+}
+// Zhang–Suen: もじの つながりを たもちながら、はばを 1ピクセルに する。
+function ktThin(mask,N){
+  let changed;
+  do{
+    changed=false;
+    for(let step=0;step<2;step++){
+      const remove=[];
+      for(let y=1;y<N-1;y++)for(let x=1;x<N-1;x++){
+        const i=y*N+x;if(!mask[i])continue;
+        const ns=ktNeighbors(i,N).map(j=>mask[j]);
+        let count=0,edges=0;
+        for(let j=0;j<8;j++){count+=ns[j];if(!ns[j]&&ns[(j+1)%8])edges++;}
+        if(count<2||count>6||edges!==1)continue;
+        const [north,,east,,south,,west]=ns;
+        const paired=step===0?(north&&east&&south)||(east&&south&&west):(north&&east&&west)||(north&&south&&west);
+        if(!paired)remove.push(i);
+      }
+      for(const i of remove)mask[i]=0;
+      if(remove.length)changed=true;
+    }
+  }while(changed);
+  return mask;
+}
+function ktRegions(mask,N){
+  const remaining=mask.slice(),regions=[];
+  // もじの まわりには よはくが あり、はしの ピクセルは つながらない。
+  for(let i=0;i<remaining.length;i++){
+    if(!remaining[i])continue;
+    const region=[i];remaining[i]=0;
+    for(let j=0;j<region.length;j++){
+      for(const n of ktNeighbors(region[j],N)){
+        if(remaining[n]){remaining[n]=0;region.push(n);}
+      }
+    }
+    regions.push(region);
+  }
+  return regions;
 }
 function ktShow(talk){
   const k=KT.list[KT.i];kStyle(ktrace,k);KT.done=false;KT.stars=0;
   $('#ktCount').textContent=`${KT.i+1} / ${KT.list.length}`;$('#ktProg').style.width=((KT.i+1)/KT.list.length*100)+'%';
   $('#ktMaru').innerHTML='';ktReset();
-  ktDrawGuide();ktStars();ktColors();
+  ktDrawGuide();ktBuildGuide();ktStars();ktColors();
   if(talk)ksay([k+'。','なぞって みよう！'],.85);
 }
 function ktStars(){[...$('#ktStars').children].forEach((s,i)=>s.classList.toggle('on',i<KT.stars));}
@@ -1729,49 +1791,110 @@ function ktColors(){
   KTCOL.forEach((c,i)=>{const b=document.createElement('button');b.style.setProperty('--k',c);b.className=i===KT.col?'on':'';b.setAttribute('aria-label','いろ '+(i+1));
     b.onclick=()=>{KT.col=i;KS.tcol=i;ksave();SFX.tap();ktColors();};w.appendChild(b);});
 }
-let ktPid=null,ktLast=null;
-function ktPt(e){const r=ktInk.getBoundingClientRect();return {x:(e.clientX-r.left)*KT.S/r.width,y:(e.clientY-r.top)*KT.S/r.height};}
-function ktLine(a,b){const c=ktInk.getContext('2d');c.lineCap='round';c.lineJoin='round';c.lineWidth=KT.S*.078;c.strokeStyle=KTCOL[KT.col];c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b.x+.01,b.y+.01);c.stroke();}
+let ktPid=null;
+function ktPt(e){
+  const r=ktInk.getBoundingClientRect();
+  return {x:(e.clientX-r.left)*KT.N/r.width,y:(e.clientY-r.top)*KT.N/r.height};
+}
+function ktLine(a,b,color){
+  const c=ktInk.getContext('2d'),s=KT.S/KT.N;
+  c.lineCap='round';c.lineWidth=KT.S*.078;c.strokeStyle=color;c.beginPath();
+  c.moveTo(a.x*s,a.y*s);c.lineTo(b.x*s+.01,b.y*s+.01);c.stroke();
+}
+function ktAddPoint(e){
+  const stroke=KT.strokes[KT.strokes.length-1],points=stroke.points;
+  const last=points[points.length-1],p=ktPt(e);
+  if(p.x===last.x&&p.y===last.y)return;
+  points.push(p);ktLine(last,p,stroke.color);
+}
 ktInk.addEventListener('pointerdown',e=>{
-  if(!KT||KT.done||ktPid!==null)return;e.preventDefault();actx();ktPid=e.pointerId;
+  if(!KT?.guide||KT.done||ktPid!==null)return;e.preventDefault();actx();ktPid=e.pointerId;
   try{ktInk.setPointerCapture(e.pointerId);}catch(_){}
-  ktLast=ktPt(e);ktLine(ktLast,ktLast);
+  const p=ktPt(e),color=KTCOL[KT.col];
+  KT.strokes.push({points:[p],color});ktLine(p,p,color);
 });
 ktInk.addEventListener('pointermove',e=>{
-  if(e.pointerId!==ktPid||!KT||KT.done)return;e.preventDefault();
-  const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];
-  (evs.length?evs:[e]).forEach(ev=>{const p=ktPt(ev);ktLine(ktLast,p);ktLast=p;});
+  if(e.pointerId!==ktPid||!KT?.guide||KT.done)return;e.preventDefault();
+  const evs=e.getCoalescedEvents?.();
+  (evs?.length?evs:[e]).forEach(ktAddPoint);
 });
-function ktUp(e){if(e.pointerId!==ktPid)return;ktPid=null;}   // かいている とちゅうでは はんていしない（OK で はんてい）
-ktInk.addEventListener('pointerup',ktUp);ktInk.addEventListener('pointercancel',ktUp);
+function ktUp(e){
+  if(e.pointerId!==ktPid)return;
+  if(e.type==='pointerup'&&KT?.guide&&!KT.done)ktAddPoint(e);
+  ktPid=null;
+}
+['pointerup','pointercancel','lostpointercapture'].forEach(type=>ktInk.addEventListener(type,ktUp));
 function ktReset(){
+  ktPid=null;KT.strokes=[];
   KT.done=false;KT.stars=0;ktStars();$('#ktMaru').innerHTML='';
   $('#ktOk').hidden=false;$('#ktNext').className='ktbtn';
   ktInk.getContext('2d').clearRect(0,0,KT.S,KT.S);
   const h=$('#ktHint');h.classList.remove('show');h.getContext('2d').clearRect(0,0,KT.S,KT.S);
 }
 function ktMeasure(){
-  const N=KT.N,g=ktTmp.getContext('2d');g.clearRect(0,0,N,N);g.drawImage(ktInk,0,0,N,N);
-  const a=g.getImageData(0,0,N,N).data,per=new Array(KT.sizes.length).fill(0);let hit=0,inkN=0,out=0;
-  for(let i=0;i<N*N;i++){const on=a[i*4+3]>60;if(on){inkN++;if(!KT.near[i])out++;}if(on&&KT.mask[i]){hit++;per[KT.lab[i]]++;}}
-  let worst=1;KT.sizes.forEach((sz,c)=>{if(sz>=KT.mn*.05)worst=Math.min(worst,per[c]/sz);});
-  return {cov:KT.mn?hit/KT.mn:0,outR:inkN?out/inkN:0,worst,inkN};
+  const N=KT.N,{regions,near}=KT.guide,g=ktTmp.getContext('2d');
+  g.clearRect(0,0,N,N);g.lineCap='round';g.lineJoin='round';g.lineWidth=N*.07;
+  let length=0,outside=0,longestOutside=0;
+  for(const {points} of KT.strokes){
+    const [start]=points;let outsideRun=0;
+    g.beginPath();g.moveTo(start.x,start.y);
+    if(points.length===1)g.lineTo(start.x+.01,start.y+.01);
+    for(let i=1;i<points.length;i++){
+      const a=points[i-1],b=points[i],dx=b.x-a.x,dy=b.y-a.y;
+      const segment=Math.hypot(dx,dy),steps=Math.ceil(segment);
+      g.lineTo(b.x,b.y);length+=segment;
+      // イベントの かずではなく、きょりで はみだした ながさを はかる。
+      for(let j=0;j<steps;j++){
+        const t=(j+.5)/steps,x=Math.floor(a.x+dx*t),y=Math.floor(a.y+dy*t);
+        if(x>=0&&x<N&&y>=0&&y<N&&near[y*N+x]){outsideRun=0;continue;}
+        outsideRun+=segment/steps;outside+=segment/steps;
+        longestOutside=Math.max(longestOutside,outsideRun);
+      }
+    }
+    g.stroke();
+  }
+  const a=g.getImageData(0,0,N,N).data,missing=new Uint8Array(N*N);
+  let hit=0,total=0,worst=1;
+  for(const region of regions){
+    let hits=0;
+    for(const i of region){
+      if(a[i*4+3]>=128)hits++;
+      else missing[i]=1;
+    }
+    hit+=hits;total+=region.length;
+    worst=Math.min(worst,hits/region.length);
+  }
+  const gap=ktRegions(missing,N).reduce((max,region)=>Math.max(max,region.length),0);
+  const cov=total?hit/total:0,outR=length?outside/length:0;
+  return {
+    cov,worst,gap,length,outR,longestOutside,
+    complete:cov>=.88&&worst>=.72&&gap<=N*.075,
+    enoughMotion:length-outside>=total*.45,
+    strays:(outside>N*.04&&outR>.2)||longestOutside>N*.13
+  };
 }
 // なぞれて いない ところを ひからせる（もじの いろで、インクの ところは けす）
 function ktHint(){
   const k=KT.list[KT.i],S=KT.S,h=$('#ktHint'),c=h.getContext('2d');
   c.clearRect(0,0,S,S);c.save();
   const p=kGlyphPos(c,S,k);c.fillStyle=(KCOL[k]||KPAL[0])[0];c.globalAlpha=.55;c.fillText(k,p.x,p.y);
-  c.globalAlpha=1;c.globalCompositeOperation='destination-out';c.drawImage(ktInk,0,0,S,S);c.restore();
+  c.globalAlpha=1;c.globalCompositeOperation='destination-out';c.drawImage(ktTmp,0,0,S,S);c.restore();
   h.classList.remove('show');void h.offsetWidth;h.classList.add('show');
 }
 function ktJudge(){
-  if(!KT||KT.done||!KT.mask)return;actx();
+  if(!KT?.guide||KT.done||ktPid!==null)return;actx();
   const m=ktMeasure();
-  if(m.inkN<6){SFX.tap();ktHint();ksay('ゆびで なぞってね',.95);toast('うすい もじを ゆびで なぞってね',2200);return;}
-  if(m.cov>=.66&&m.worst>=.45&&m.outR<=.5){ktSuccess();return;}
+  if(m.length<3){SFX.tap();ktHint();ksay('ゆびで なぞってね',.95);toast('うすい もじを ゆびで なぞってね',2200);return;}
+  if(m.complete&&m.enoughMotion&&!m.strays){ktSuccess();return;}
   KT.stars=m.cov>=.45?2:m.cov>=.2?1:0;ktStars();SFX.soft();
-  if(m.cov>=.66&&m.worst>=.45){toast('はみだしちゃった。🧽 けして もういちど！',2600);ksay('はみださないように なぞってね',.95);}
+  if(m.strays){
+    $('#ktHint').classList.remove('show');
+    toast('はみだしちゃった。🧽 けして もういちど！',2600);ksay('はみださないように なぞってね',.95);
+  }
+  else if(m.complete){
+    $('#ktHint').classList.remove('show');
+    toast('せんに そって ゆびを うごかしてね',2600);ksay('せんに そって ゆびを うごかしてね',.95);
+  }
   else{ktHint();toast('もうすこし！ ひかった ところも なぞってね',2600);ksay(['もうすこし！','ひかった ところも なぞってね'],.95);}
 }
 function ktSuccess(){
@@ -1802,7 +1925,15 @@ $('#ktNext').onclick=()=>{
 };
 $('#ktSay').onclick=()=>{if(KT){actx();ksay(KT.list[KT.i],.8,true);}};
 $('#ktBack').onclick=kToMenu;
-window.addEventListener('resize',()=>{if(ktrace.classList.contains('show')&&KT){ktLayout();ktShow(false);}});
+window.addEventListener('resize',()=>{
+  if(!ktrace.classList.contains('show')||!KT?.guide||!ktLayout())return;
+  ktDrawGuide();
+  for(const {points,color} of KT.strokes){
+    ktLine(points[0],points[0],color);
+    for(let i=1;i<points.length;i++)ktLine(points[i-1],points[i],color);
+  }
+  if($('#ktHint').classList.contains('show')){ktMeasure();ktHint();}
+});
 
 /* ---- シール ---- */
 function kOpenBook(){
@@ -2352,6 +2483,7 @@ function pNorm(s){return String(s||'').toLowerCase().replace(/[ァ-ヶ]/g,c=>Str
 
 /* ---- メニュー（F57 ねんれいの めやすと きょうみで えらぶ・F63 せってい） ---- */
 const PACTS=[
+  {id:'infant',icon:'👶',name:'赤ちゃんの月齢別あそび',sub:'声・手・身近なおもちゃで一緒に遊ぶ',ageText:'0〜14か月',col:'#E5F3E8',go:()=>pOpenInfant()},
   {id:'guide',f:'F01',icon:'🗣️',name:'おやこの こえかけ',sub:'おとなが みて、じつぶつで あそぶ',age:[0,3],col:'#FFE9CC',go:()=>pOpenGuide()},
   {id:'real',f:'F02',icon:'🔍',name:'おうちで さがそう',sub:'えと じつぶつを つなぐ',age:[1,4],col:'#E3F2D5',go:()=>pRealSetup()},
   {id:'which',f:'F05',icon:'👂',name:'どれかな？',sub:'なまえを きいて えを えらぶ',age:[2,7],col:'#D9EAFB',go:()=>pWhichSetup()},
@@ -2362,14 +2494,14 @@ const PACTS=[
   {id:'print',f:'F62',icon:'🖨️',name:'いんさつ して あそぶ',sub:'カード・なかまわけ だいし・ちゅうもんひょう',age:[0,7],col:'#EEE6DF',go:()=>pOpenPrint()},
 ];
 const PAGES=[['0','0〜1さい'],['2','2〜3さい'],['4','4〜5さい'],['6','6〜7さい']];
-const PREC={'0':['guide','real','print','my'],'2':['which','deal','sort','real'],'4':['split','sort','which','deal'],'6':['split','sort','which','print']};
+const PREC={'0':['infant','guide','real','print','my'],'2':['which','deal','sort','real'],'4':['split','sort','which','deal'],'6':['split','sort','which','print']};
 const PAGENOTE={
   '0':'0〜1さいは、おとなが がめんで じゅんびして、じつぶつや かみの カードで あそびましょう。こどもに がめんを みせつづけない くふうを。',
   '2':'2〜3さいは、おやこで いっしょに。2つから えらぶ・1つずつ くばる・なかまに わける あそびが おすすめです。',
   '4':'4〜5さいは、りゆうを はなしたり、うごかして ためしたり。かずを わける あそびが おすすめです。',
   '6':'6〜7さいは、じぶんで ためして、ことばで せつめいする あそびを ふやしましょう。'};
 const PSET=[['voice','🔈 よみあげ'],['sound','🎵 こうかおん'],['reward','🪙 ごほうび（コイン）'],['calm','🌙 うごきを へらす'],['big','🔠 もじを おおきく']];
-const PNAME={guide:'おやこの こえかけ',real:'おうちで さがそう',which:'どれかな？',sort:'なかま わけ',deal:'ひとりに ひとつ',split:'かずを わけよう',my:'マイデッキ',print:'いんさつ'};
+const PNAME={infant:'赤ちゃんの月齢別あそび',guide:'おやこの こえかけ',real:'おうちで さがそう',which:'どれかな？',sort:'なかま わけ',deal:'ひとりに ひとつ',split:'かずを わけよう',my:'マイデッキ',print:'いんさつ'};
 function pChips(sel,list,get,set,after){
   const el=typeof sel==='string'?$(sel):sel;if(!el)return;el.innerHTML='';
   list.forEach(([v,t])=>{const b=document.createElement('button');b.className='chip'+(String(get())===String(v)?' on':'');b.innerHTML=t;
@@ -2385,7 +2517,8 @@ function pRenderMenu(){
   const W=$('#pActs');W.innerHTML='';
   PACTS.slice().sort((a,b)=>rank(a)-rank(b)).forEach(a=>{
     const b=document.createElement('button');b.className='pact';b.style.setProperty('--pc',a.col);
-    b.innerHTML=`<i>${a.icon}</i><div><b>${esc(a.name)}</b><span>${esc(a.sub)}</span><em>${a.age[0]}〜${a.age[1]}さい ・ ${a.f}</em></div>${rec.includes(a.id)?'<u>おすすめ</u>':''}`;
+    const age=a.ageText||`${a.age[0]}〜${a.age[1]}さい ・ ${a.f}`;
+    b.innerHTML=`<i aria-hidden="true">${a.icon}</i><div><b>${esc(a.name)}</b><span>${esc(a.sub)}</span><em>${esc(age)}</em></div>${rec.includes(a.id)?'<u>おすすめ</u>':''}`;
     b.onclick=()=>{actx();psfx('tap');a.go();};W.appendChild(b);
   });
   const S2=$('#pSet');S2.innerHTML='';
@@ -2738,6 +2871,141 @@ function pGuideMemo(){
   render();
   $('#pmSave').onclick=()=>{plog('guide',it.j,[...sel]);psfx('star');toast('メモしました',1400);PGU.it=null;pGuideRender();};
   $('#pmSkip').onclick=()=>{PGU.it=null;pGuideRender();};
+}
+
+/* ---- 赤ちゃんの月齢別あそび ---- */
+const PINFANT_SOURCES={
+  mhlw:['厚生労働省「保育所保育指針」','https://www.mhlw.go.jp/web/t_doc?dataId=00010450'],
+  tochigi:['栃木県「赤ちゃんと一緒にできる遊び」','https://tocopo.pref.tochigi.lg.jp/search/search-12/'],
+  cdc2:['米CDC「2か月の発達と遊び」','https://www.cdc.gov/act-early/milestones/2-months.html'],
+  cdc4:['米CDC「4か月の発達と遊び」','https://www.cdc.gov/act-early/milestones/4-months.html'],
+  cdc6:['米CDC「6か月の発達と遊び」','https://www.cdc.gov/act-early/milestones/6-months.html'],
+  cdc9:['米CDC「9か月の発達と遊び」','https://www.cdc.gov/act-early/milestones/9-months.html'],
+  cdc12:['米CDC「1歳の発達と遊び」','https://www.cdc.gov/act-early/milestones/1-year.html'],
+  tokyo:['東京都「やってみよう、赤ちゃんとの遊び！」','https://www.syougai.metro.tokyo.lg.jp/sesaku/communication/list/com03.html'],
+  cfa:['こども家庭庁「窒息・誤飲事故」','https://www.cfa.go.jp/policies/child-safety-actions/handbook/content-1/'],
+  who:['WHO「5歳未満の身体活動・座位行動・睡眠のガイドライン」','https://www.who.int/publications/i/item/9789241550536/']
+};
+const PINFANT_ACTS=[
+  {id:'voice',icon:'💬',title:'こえの やりとり',focus:'声や表情に応える',
+    months:[0, 14],materials:'用意するものはありません。',
+    steps:['落ち着いているときに、顔を見ながらやさしく話しかけます。',
+      '少し待って、声が出たら同じように返します。',
+      '声が出なくても、表情や動きに言葉を添えます。'],
+    prompt:'あー、って言ったね。あー。',adjust:'顔をそらしたり、ぐずったりしたらひと休み。',source:['mhlw', 'cdc2', 'tochigi']},
+  {id:'face',icon:'😊',title:'おかおを みて',focus:'目を合わせて顔の動きを見る',
+    months:[0, 3],materials:'用意するものはありません。',
+    steps:['赤ちゃんが起きて落ち着いているとき、顔を見合わせます。',
+      'こちらを見たら、顔をゆっくり横に動かします。',
+      '動きを止めて、赤ちゃんがまた見るのを待ちます。'],
+    prompt:'お顔が見えたね。',adjust:'目が合うだけでも十分です。顔をそらしたらひと休み。',source:['cdc2', 'mhlw']},
+  {id:'reach',icon:'🧸',title:'みて、さわって',focus:'おもちゃを見る・手を伸ばす',
+    months:[4, 9],materials:'赤ちゃんの月齢に合った、握りやすいおもちゃ1つ。',
+    steps:['起きている赤ちゃんに、おもちゃを1つ見せます。',
+      '手が届くところで止めて、見るか手を伸ばすか待ちます。',
+      'さわったり眺めたりする赤ちゃんの様子を見守ります。'],
+    prompt:'おもちゃ、こっちにあるよ。',adjust:'手を伸ばさなくても、目で見て楽しめます。',source:['cdc4', 'cdc6', 'cfa']},
+  {id:'peek',icon:'🙈',title:'いない いない ばあ',focus:'顔を見せてやりとりを楽しむ',
+    months:[4, 14],materials:'用意するものはありません。',
+    steps:['赤ちゃんと顔を合わせます。',
+      '大人が自分の顔を手で隠して、ひと呼吸待ちます。',
+      '手を開いて顔を見せ、赤ちゃんの反応を待ちます。'],
+    prompt:'いない、いない……ばあ。',adjust:'びっくりするようなら、顔を半分だけ隠し、小さな声で。',source:['cdc4', 'cdc9']},
+  {id:'find',icon:'🔎',title:'おもちゃ どこかな',focus:'隠れたおもちゃを探す',
+    months:[7, 14],materials:'大きめの乳児用おもちゃと薄手のタオル1枚。',
+    steps:['赤ちゃんが見ている前で、おもちゃを床に置きます。',
+      'おもちゃの一部だけをタオルで隠して待ちます。',
+      '見つけたら一緒に喜び、興味が続けばもう一度。'],
+    prompt:'おもちゃ、どこかな。ここにいたね。',adjust:'タオルは大人が持ち、赤ちゃんが探しにくそうならめくって見せます。',source:['cdc9', 'cdc12', 'cfa']},
+  {id:'gesture',icon:'👏',title:'ぱちぱち、ばいばい',focus:'手の動きを見てまねる',
+    months:[9, 14],materials:'用意するものはありません。',
+    steps:['向かい合って、ゆっくり手をたたくか振ります。',
+      '手を止めて、赤ちゃんの様子を待ちます。',
+      '声や動きが返ってきたら、同じ動きを見せます。'],
+    prompt:'ぱち、ぱち。もう一回やってみよう。',adjust:'まねが出なくても、見て楽しめる速さで繰り返します。',source:['tokyo', 'cdc12']},
+  {id:'inout',icon:'🧺',title:'いれて ぽとん',focus:'容器に入れる・取り出す',
+    months:[12, 14],materials:'口の広い割れない容器と、大きめの乳児用おもちゃ1つ。',
+    steps:['大人がおもちゃを容器に入れて見せます。',
+      '取り出して赤ちゃんに渡し、自由に試すのを待ちます。',
+      '入れたり出したりした動きに、言葉を添えます。'],
+    prompt:'ぽとん、入ったね。出てきたね。',adjust:'入りにくそうなら、より口の広い容器に替えます。',source:['cdc12', 'cfa']},
+];
+const PINFANT_STAGES={all:[0,14],0:[0,3],4:[4,6],7:[7,9],10:[10,14]};
+const PINFANT_ORDER=['all','0','4','7','10'];
+let pInfantStage='all';
+function pInfantRange([min,max]){return `${min}〜${max}か月`;}
+function pInfantSources(keys){
+  return `<details class="pinfantSources"><summary>参考資料</summary><ul>${keys.map(key=>{
+    const [label,url]=PINFANT_SOURCES[key];
+    return `<li><a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(label)}</a></li>`;
+  }).join('')}</ul></details>`;
+}
+function pInfantPage(title,back,content){
+  pOpenPage(title,back);
+  const body=$('#ppBody');
+  body.innerHTML=`<div class="pinfant">${content}</div>`;
+  $('#ppTitle').focus();
+  return body;
+}
+function pOpenInfant(){
+  const body=pInfantPage(PNAME.infant,pOpenMenu,`
+    <div class="sec">
+      <h3 id="pInfantStageLabel">月齢の目安</h3>
+      <div class="chips" id="pInfantStages" role="group" aria-labelledby="pInfantStageLabel">${PINFANT_ORDER.map(key=>
+        `<button type="button" class="chip" data-stage="${key}">${key==='all'?'すべて':pInfantRange(PINFANT_STAGES[key])}</button>`).join('')}</div>
+      <p class="note">月齢は遊びを選ぶ目安です。手順を読んだら端末を置き、赤ちゃんの反応を見ながら遊びましょう。</p>
+    </div>
+    <div class="pacts" id="pInfantActs"></div>
+    ${pInfantSources(['who','mhlw'])}
+  `);
+  const stages=body.querySelectorAll('#pInfantStages button'),list=$('#pInfantActs');
+  function render(){
+    stages.forEach(button=>{
+      const active=button.dataset.stage===pInfantStage;
+      button.classList.toggle('on',active);
+      button.setAttribute('aria-pressed',active);
+    });
+    const [min,max]=PINFANT_STAGES[pInfantStage];
+    const acts=PINFANT_ACTS.filter(({months})=>months[0]<=max&&months[1]>=min);
+    list.innerHTML=acts.map(play=>`<button type="button" class="pact" data-play="${play.id}" style="--pc:#e5f3e8">
+      <i aria-hidden="true">${play.icon}</i><div><b>${esc(play.title)}</b><span>${esc(play.focus)}</span><em>${pInfantRange(play.months)}</em></div>
+    </button>`).join('');
+    list.querySelectorAll('button').forEach((button,i)=>{button.onclick=()=>pInfantDetail(acts[i]);});
+  }
+  stages.forEach(button=>{button.onclick=()=>{pInfantStage=button.dataset.stage;render();};});
+  render();
+}
+function pInfantDetail(play){
+  pInfantPage(play.title,pOpenInfant,`
+    <div class="sec">
+      <h3>${pInfantRange(play.months)}ごろ</h3>
+      <p class="note">${esc(play.materials)}</p>
+    </div>
+    <div class="sec">
+      <h3>あそびかた</h3>
+      <ol class="pgsteps">${play.steps.map(step=>`<li>${esc(step)}</li>`).join('')}</ol>
+      <p class="note pinfantPrompt">「${esc(play.prompt)}」</p>
+      <p class="note">${esc(play.adjust)}</p>
+    </div>
+    <button type="button" class="go" id="pInfantStart">端末を置いて あそぶ</button>
+    ${pInfantSources(play.source)}
+  `);
+  $('#pInfantStart').onclick=()=>pInfantRest(play);
+}
+function pInfantRest(play){
+  pInfantPage(play.title,()=>pInfantDetail(play),`
+    <div class="sec pinfantRest">
+      <p class="note">端末を置いて、赤ちゃんと遊びましょう。終わったらここに戻れます。</p>
+      <button type="button" class="go" id="pInfantSave">遊びを記録して戻る</button>
+      <button type="button" class="pbtn" id="pInfantCancel">記録せずに戻る</button>
+    </div>
+  `);
+  $('#pInfantSave').onclick=()=>{
+    plog('infant',play.title);
+    pOpenInfant();
+    toast('遊びを記録しました',1500);
+  };
+  $('#pInfantCancel').onclick=pOpenInfant;
 }
 
 /* ---- F58 マイデッキ ---- */
